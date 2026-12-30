@@ -345,8 +345,8 @@ function vMap(){var t=dIso(new Date());A.mpDate=A.mpDate||t;A.mpF=A.mpF||'gps';A
    '<input type="date" id="mp-date" class="amp-in" value="'+A.mpDate+'" max="'+t+'" aria-label="วันที่"><select id="mp-dep" class="amp-in" aria-label="แผนก"><option value="all">ทุกแผนก</option>'+deps.map(function(d){return '<option value="'+d.id+'"'+(A.mpDep===d.id?' selected':'')+'>'+esc(d.name)+'</option>'}).join('')+'</select>'+
    '<input type="search" id="mp-q" class="amp-in" placeholder="ค้นหา ชื่อ / รหัส" value="'+esc(A.mpQ)+'">'+(isAdm()?'<button class="btn" id="mp-acc" data-tip="เลือกคนที่เห็นแผนที่ได้ (นอกจากผู้ดูแลระบบและผู้บริหาร)">⚙ สิทธิ์ดูแผนที่</button>':'')+'<button class="btn pri" id="mp-rl">รีเฟรช</button></div>'+hostTabs('map')+
    '<div class="amp-g"><section class="card amp-side"><div class="amp-h"><b id="mp-ti">เข้างาน</b><span class="faint" id="mp-gs"></span></div><div class="amp-st" id="mp-st"></div><div class="amp-ls" id="mp-ls">'+SK('rows')+'</div></section>'+
-   '<section class="card amp-mapc"><div id="mp-map"></div><div class="amp-lg"><span><i style="background:#141414"></i>ในพื้นที่</span><span><i style="background:#D97706"></i>นอกพื้นที่</span><span><i class="ring"></i>พื้นที่ลงเวลา</span></div></section></div>'+
-   '<div class="faint" style="font-size:12.5px;margin-top:10px">สีหมุด = แผนก · จุดมุมขวาล่าง = ในพื้นที่ (ดำ) / นอกพื้นที่ (ส้ม) · วงเขียว = พื้นที่ลงเวลา (รัศมีที่ตั้งในระบบ) · คลิกชื่อด้านซ้าย = เลื่อนแผนที่ไปที่หมุด · วงตัวเลข = หมุดที่รวมกัน (กดหรือซูมเข้าเพื่อกระจาย · ซูมสุดแล้วกระจายแบบขาแมงมุม)</div>'}
+   '<section class="card amp-mapc amp-g1"><div class="amp-who" id="mp-who"></div><div id="mp-map"></div></section></div>'+
+   '<div class="faint" style="font-size:12.5px;margin-top:10px">แผนที่ Google แสดงทีละคน (ฝังแบบฟรี ไม่ใช้คีย์) · คลิกชื่อด้านซ้าย หรือกด ‹ › เพื่อดูคนก่อนหน้า / ถัดไป · ปุ่ม เปิดใน Google Maps = ดูแบบเต็ม / นำทาง</div>'}
 /* สิทธิ์ดูแผนที่รายคน (29 ต.ค. 2569 ผู้ใช้ขอ) · เฉพาะผู้ดูแลระบบ · ผู้ดูแลระบบ/ผู้บริหารเห็นเสมอ (ติ๊กไม่ได้) */
 function mapAcc(){drawer('สิทธิ์ดูแผนที่',''+SK('g','กำลังโหลด…')+'');aCall('mapAccess').then(function(d){var sel={};d.ids.forEach(function(i){sel[i]=1});
   var row=function(p){return '<label class="ma-r" data-maq="'+esc((p.code+' '+p.name+' '+p.nickname+' '+p.dept).toLowerCase())+'"><input type="checkbox" data-ma="'+p.id+'"'+(p.always||sel[p.id]?' checked':'')+(p.always?' disabled':'')+'>'+av(p,28)+'<span><b>'+esc(p.code)+' '+esc(p.name)+(p.nickname?' ('+esc(p.nickname)+')':'')+'</b><small>'+esc(p.dept||'—')+(p.always?' · '+(p.role==='admin'?'ผู้ดูแลระบบ':'ผู้บริหาร')+' (เห็นเสมอ)':'')+'</small></span></label>'};
@@ -363,11 +363,8 @@ function bMap(){if($('#mp-acc'))$('#mp-acc').onclick=mapAcc;var load=function(){
   $('#mp-dep').onchange=function(){A.mpDep=this.value;drawMap()};
   var qt;$('#mp-q').oninput=function(){var v=this.value;clearTimeout(qt);qt=setTimeout(function(){A.mpQ=v;drawMap()},200)};
   $('#mp-rl').onclick=load;
-  loadLeaflet().then(function(){if(!$('#mp-map'))return;if(A.mpMap){try{A.mpMap.remove()}catch(e){}}
-    var m=A.mpMap=L.map('mp-map',{zoomControl:true,attributionControl:true,maxZoom:22,zoomSnap:0,zoomDelta:1,wheelPxPerZoomLevel:14,wheelDebounceTime:60}).setView([13.7325,100.4955],12);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:22,maxNativeZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(m);
-    A.mpLayer=L.layerGroup().addTo(m);A.mpCl=null;A.mpFit=1;var zl=function(){var el=document.getElementById('mp-map');if(el)el.classList.toggle('z-lo',m.getZoom()<15)};m.on('zoomend',zl);zl();
-    if(A.mp&&A.mp.date===A.mpDate)drawMap();else load()}).catch(function(e){$('#mp-map').innerHTML='<div class="alert" style="margin:16px">'+esc(e.message)+'</div>';load()})}
+  /* 30 ธ.ค. 2569 ผู้ใช้ขอ: เปลี่ยน Leaflet → Google Maps แบบฝัง (maps.google.com output=embed · ฟรี ไม่ใช้คีย์ · 1 จุดต่อกรอบ) แสดงทีละคน */
+  if(A.mp&&A.mp.date===A.mpDate)drawMap();else load()}
 function mpRows(){var d=A.mp;if(!d)return [];var q=(A.mpQ||'').trim().toLowerCase();return d.people.filter(function(p){return (A.mpDep==='all'||p.dept===A.mpDep)&&(!q||(p.code+' '+p.name+' '+p.nickname).toLowerCase().indexOf(q)>=0)})}
 function mpIni(p){var s=(p.nickname||p.name||'?').replace(/^\s+/,'');return s.slice(0,2)}
 function drawMap(){var d=A.mp;if(!d||!$('#mp-ls'))return;var all=mpRows(),gps=all.filter(function(p){return p.lat!=null}),inA=all.filter(function(p){return p.in_area}),out=all.filter(function(p){return !p.in_area});
@@ -377,24 +374,25 @@ function drawMap(){var d=A.mp;if(!d||!$('#mp-ls'))return;var all=mpRows(),gps=al
   var rows=A.mpF==='in'?inA:A.mpF==='out'?out:A.mpF==='gps'?gps:all;
   $('#mp-ls').innerHTML=rows.length?rows.map(function(p,i){return '<button class="amp-r" data-mpp="'+p.id+'"><span class="faint">'+(i+1)+'</span><span class="amp-av" style="border-color:'+xdColor2(p.dept)+'">'+(mpPhoto(p.id)?'<img src="'+esc(mpPhoto(p.id))+'" alt="" referrerpolicy="no-referrer" style="width:30px;height:30px">':'<span style="width:30px;height:30px;background:'+xdColor2(p.dept)+';color:#fff">'+esc(mpIni(p))+'</span>')+'</span><span class="amp-nm"><b>'+esc(p.name)+(p.nickname?' ('+esc(p.nickname)+')':'')+'</b><small>'+esc(p.dept_name||'—')+' '+(p.lat!=null?'<em class="g">GPS</em>':'<em>ไม่มี GPS</em>')+(p.in_area?'<em>'+esc(p.loc||'ในพื้นที่')+'</em>':'<em class="o">นอกพื้นที่</em>')+(p.adj?'<em>แก้โดย HR</em>':'')+'</small></span><b class="amp-t'+(p.in_area?'':' o')+'">'+esc(p.time)+'</b></button>'}).join(''):'<div class="rp-empty">ไม่มีรายการ</div>';
   $$('[data-mpf]').forEach(function(b){b.onclick=function(){A.mpF=b.dataset.mpf;drawMap()}});
-  $$('[data-mpp]').forEach(function(b){b.onclick=function(){var p=d.people.filter(function(x){return x.id===b.dataset.mpp})[0];if(!p||p.lat==null||!A.mpMap){toast('ไม่มีพิกัด GPS ของรายการนี้',1);return}var mk=A.mpMk&&A.mpMk[p.id];if(mk&&A.mpCl){A.mpMap.flyTo([p.lat,p.lng],Math.max(A.mpMap.getZoom(),19),{duration:1.1});A.mpMap.once('moveend',function(){A.mpCl.zoomToShowLayer(mk,function(){mk.openPopup()})})}}});
-  paintMap()}
+  $$('[data-mpp]').forEach(function(b){b.onclick=function(){var p=d.people.filter(function(x){return x.id===b.dataset.mpp})[0];if(!p||p.lat==null){toast('ไม่มีพิกัด GPS ของรายการนี้',1);return}A.mpSel=p.id;mpShow(1)}});
+  mpShow();mpPhotos()}
+/* คนที่แสดงบนแผนที่ (มี GPS ตามตัวกรองซ้าย) · ค่าเริ่มต้น = คนแรกในรายการ */
+function mpGpsRows(){var all=mpRows(),r=A.mpF==='in'?all.filter(function(p){return p.in_area}):A.mpF==='out'?all.filter(function(p){return !p.in_area}):all;return r.filter(function(p){return p.lat!=null})}
+function mpShow(scr){var who=$('#mp-who'),box=$('#mp-map');if(!who||!box)return;var L=mpGpsRows(),i=-1;L.forEach(function(p,k){if(p.id===A.mpSel)i=k});if(i<0&&L.length){i=0;A.mpSel=L[0].id}
+  $$('[data-mpp]').forEach(function(b){var on=b.dataset.mpp===A.mpSel;b.classList.toggle('on',on);b.setAttribute('aria-current',on?'true':'false');if(on&&scr)b.scrollIntoView({block:'nearest'})});
+  if(!L.length){who.innerHTML='';box.innerHTML='<div class="amp-none">ไม่มีพิกัด GPS ในรายการนี้</div>';box.dataset.k='';return}
+  var p=L[i],c=xdColor2(p.dept),u=mpPhoto(p.id),ll=(+p.lat).toFixed(6)+','+(+p.lng).toFixed(6),g='https://www.google.com/maps?q='+ll;
+  var face=u?'<img src="'+esc(u)+'" alt="" referrerpolicy="no-referrer" data-rmerr data-fbtxt="'+esc(mpIni(p))+'">':'<span style="background:'+c+';color:#fff">'+esc(mpIni(p))+'</span>';
+  var nv=function(dd,lb,path){var dis=dd<0?i<=0:i>=L.length-1;return '<button type="button" class="ipk-nv" data-mpnv="'+dd+'"'+(dis?' disabled':'')+' aria-label="'+lb+'" title="'+lb+'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg></button>'};
+  who.innerHTML='<span class="amp-av" style="border-color:'+c+'">'+face+'</span><span class="amp-wn"><b data-noi18n>'+esc(p.name)+(p.nickname?' ('+esc(p.nickname)+')':'')+'</b><small>'+esc(p.dept_name||'—')+' · เข้า '+esc(p.time)+' · '+(p.in_area?'<em>'+esc(p.loc||'ในพื้นที่')+'</em>':'<em class="o">นอกพื้นที่</em>'+(p.dist?' ห่างจุดลงเวลา '+(p.dist>=1000?(p.dist/1000).toFixed(1)+' กม.':p.dist+' ม.'):''))+'</small></span>'+
+    '<span class="sp"></span><a class="btn amp-gm" href="'+g+'" target="_blank" rel="noopener">เปิดใน Google Maps ↗</a>'+nv(-1,'คนก่อนหน้า','m15 18-6-6 6-6')+'<em class="ipk-n">'+(i+1)+' / '+L.length+'</em>'+nv(1,'คนถัดไป','m9 18 6-6-6-6');
+  $$('[data-mpnv]').forEach(function(b){b.onclick=function(){var n=L[i+(+b.dataset.mpnv)];if(n){A.mpSel=n.id;mpShow(1)}}});
+  if(box.dataset.k!==ll){box.dataset.k=ll;box.innerHTML='<iframe title="แผนที่ตำแหน่งลงเวลา" src="https://maps.google.com/maps?q='+ll+'&z=17&hl=th&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>'}}
 function xdColor2(id){var d=A.d.org.departments.filter(function(x){return x.active!=='FALSE'}).map(function(x){return x.id}),i=d.indexOf(id);return i<0?'#9CA3AF':XD_C[i%XD_C.length]}
 /* รูปโปรไฟล์ในหมุด: รูปในระบบ HR → รูป LINE → ตัวอักษร · โหลดรูปที่ยังไม่มีแล้ววาดหมุดใหม่ */
 function mpPhoto(id){var u=PH[id];return u||(u===''?linePic(id):'')}
 function mpPhotos(){var ids=(A.mp?A.mp.people:[]).map(function(p){return p.id}).filter(function(id){return !(id in PH)&&!PHask[id]});if(!ids.length)return;ids.forEach(function(id){PHask[id]=1});
   var n=0;for(var i=0;i<ids.length;i+=40)(function(b){n++;aCall('photosFor',b).then(function(m){b.forEach(function(id){PH[id]=m[id]||''})}).catch(function(){b.forEach(function(id){delete PHask[id]})}).then(function(){if(!--n)drawMap()})})(ids.slice(i,i+40))}
-function paintMap(){var d=A.mp,m=A.mpMap;if(!d||!m||!A.mpLayer||!window.L||!L.markerClusterGroup)return;A.mpLayer.clearLayers();if(A.mpCl)m.removeLayer(A.mpCl);A.mpMk={};var ps=mpRows().filter(function(p){return p.lat!=null}),bounds=[];
-  var pop=function(p){var g='https://www.google.com/maps?q='+p.lat+','+p.lng;return '<div class="amp-pop"><b>'+esc(p.name)+(p.nickname?' ('+esc(p.nickname)+')':'')+'</b><div>'+esc(p.dept_name||'—')+' · เข้า '+esc(p.time)+'</div><div>'+(p.in_area?'<em>'+esc(p.loc||'ในพื้นที่')+'</em>':'<em class="o">นอกพื้นที่</em>'+(p.dist?' ห่างจุดลงเวลา '+(p.dist>=1000?(p.dist/1000).toFixed(1)+' กม.':p.dist+' ม.'):''))+'</div><a href="'+g+'" target="_blank" rel="noopener">เปิดใน Google Maps ↗</a></div>'};
-  d.sites.forEach(function(s){L.circle([s.lat,s.lng],{radius:s.radius,color:'#2F9A68',weight:1.5,opacity:.85,fillColor:'#4CB782',fillOpacity:.18,interactive:false}).addTo(A.mpLayer);bounds.push([s.lat,s.lng]);
-    L.marker([s.lat+s.radius/111320,s.lng],{interactive:false,icon:L.divIcon({className:'',html:'<div class="amp-site"><span>'+esc(d.sites.length===1||/^push ?media$/i.test(s.name||'')?'สำนักงาน':(s.name||'สำนักงาน'))+'</span></div>',iconSize:[0,0]}),zIndexOffset:-500}).addTo(A.mpLayer)});
-  var cl=A.mpCl=L.markerClusterGroup({animate:true,animateAddingMarkers:false,maxClusterRadius:function(z){return z>=19?28:60},spiderfyOnMaxZoom:true,showCoverageOnHover:false,zoomToBoundsOnClick:true});
-  ps.forEach(function(p){bounds.push([p.lat,p.lng]);var u=mpPhoto(p.id),c=xdColor2(p.dept);
-    var face=u?'<img src="'+esc(u)+'" alt="" referrerpolicy="no-referrer" data-rmerr data-fbtxt="'+esc(mpIni(p))+'">':'<span style="background:'+c+';color:#fff">'+esc(mpIni(p))+'</span>';
-    var mk=L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:'<div class="amp-pin" style="border-color:'+c+'">'+face+'<i class="'+(p.in_area?'':'o')+'"></i></div>',iconSize:[0,0]}),title:p.name}).bindPopup(pop(p),{closeButton:false,offset:[0,-16]});
-    cl.addLayer(mk);A.mpMk[p.id]=mk});
-  m.addLayer(cl);
-  if(A.mpFit&&bounds.length){A.mpFit=0;try{m.flyToBounds(bounds,{padding:[40,40],maxZoom:15,duration:1})}catch(e){}}mpPhotos()}
 
 /* ───────── บันทึก error ของระบบ (29 ต.ค. 2569 · เฉพาะผู้ดูแลระบบ) ─────────
    ข้อมูลจาก Worker ตาราง _errors (เวลา · คำสั่ง · ข้อความ · ใครเจอ · แอป · ชนิด · บรรทัดโค้ดเมื่อเป็นบั๊ก) + _err_notes (สถานะการแก้ไขรายกลุ่ม)
@@ -456,18 +454,52 @@ function errDetail(g){var k=EK[g.kind]||EK.user,who=Object.keys(g.who);
 var IP_TYPE={'LINE-Checkin':'แอป LINE','Checkin':'สแกนนิ้ว (ระบบเดิม)','Time Adjust':'แก้เวลา (HR)'};
 var IP_TH_DAY=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
 function ipEmps(){var me=A.d.me;return (A.d.employees||[]).filter(function(e){return e.status!=='resigned'&&e.checkin_type!=='none'}).sort(function(a,b){return String(a.emp_code).localeCompare(String(b.emp_code))})}
+/* 30 ธ.ค. 2569 ผู้ใช้ขอ: ช่องเลือกพนักงานพิมพ์ค้นหาได้ + รูปพนักงาน + ปุ่ม ‹ › คนก่อนหน้า/ถัดไป · ยังใช้ select#ip-emp ตัวเดิม (ซ่อน) เป็นค่าจริง → โหลดข้อมูลทางเดิม */
+function ipName(e){return e.emp_code+' · '+e.first_name+' '+(e.last_name||'')+(e.nickname?' ('+e.nickname+')':'')}
+var IPK_CHV='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+function ipPickBtn(L){var i=-1;L.forEach(function(e,k){if(e.id===A.ipE)i=k});var e=L[i];
+  var nav=function(d,lb,path){var dis=L.length<2||(d<0?i<=0:i>=L.length-1);return '<button type="button" class="ipk-nv" data-ipnv="'+d+'"'+(dis?' disabled':'')+' aria-label="'+lb+'" title="'+lb+'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg></button>'};
+  return nav(-1,'คนก่อนหน้า','m15 18-6-6 6-6')+'<button type="button" class="ipk" id="ipk" aria-haspopup="listbox">'+(e?av(e,26)+'<span data-noi18n>'+esc(ipName(e))+'</span>':'<span class="faint">เลือกพนักงาน</span>')+IPK_CHV+'</button>'+nav(1,'คนถัดไป','m9 18 6-6-6-6')+(L.length>1&&i>=0?'<em class="ipk-n">'+(i+1)+' / '+L.length+'</em>':'')}
+function ipPickSync(){var w=$('.ipk-w');if(!w)return;var s=$('#ip-emp');w.querySelectorAll('.ipk,.ipk-nv,.ipk-n').forEach(function(x){x.remove()});var t=document.createElement('span');t.innerHTML=ipPickBtn(ipEmps());while(t.firstChild)w.insertBefore(t.firstChild,s);ipPickBind()}
+function ipPickSet(id){var s=$('#ip-emp');if(!s||!id||id===s.value)return;s.value=id;s.dispatchEvent(new Event('change'))}
+function ipPickBind(){var L=ipEmps();
+  $$('[data-ipnv]').forEach(function(b){b.onclick=function(){var i=-1;L.forEach(function(e,k){if(e.id===A.ipE)i=k});var n=L[i+(+b.dataset.ipnv)];if(n)ipPickSet(n.id)}});
+  var k=$('#ipk');if(k)k.onclick=function(ev){ev.stopPropagation();ipPickOpen(k,L)}}
+function ipPickOpen(anchor,L){var old=$('#ipk-pop');if(old){old.remove();return}
+  var pop=document.createElement('div');pop.className='ipk-pop';pop.id='ipk-pop';
+  pop.innerHTML='<label class="ipk-in"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="ipk-q" placeholder="พิมพ์ชื่อ ชื่อเล่น หรือรหัส" aria-label="ค้นหาพนักงาน" autocomplete="off"></label><div class="ipk-l" id="ipk-l" role="listbox"></div><div class="ipk-f">ลูกศรขึ้นลง เลือก · Enter ยืนยัน · Esc ปิด</div>';
+  document.body.appendChild(pop);var r=anchor.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(innerWidth-428,r.left))+'px';
+  var D=A.d.departments||[],dn=function(id){var d=D.filter(function(x){return x.id===id})[0];return d?d.name:''};
+  var hl=function(t,q){t=String(t||'');if(!q)return esc(t);var i=t.toLowerCase().indexOf(q);return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
+  var items=[],sel=0;
+  var draw=function(){var q=($('#ipk-q').value||'').trim().toLowerCase();
+    items=L.filter(function(e){return !q||[e.emp_code,e.first_name,e.last_name,e.nickname,e.position,dn(e.department_id)].join(' ').toLowerCase().indexOf(q)>=0});
+    if(sel>=items.length)sel=Math.max(0,items.length-1);
+    $('#ipk-l').innerHTML=items.length?items.map(function(e,k){return '<button type="button" class="ipk-o'+(k===sel?' on':'')+(e.id===A.ipE?' cur':'')+'" data-ipo="'+k+'" role="option" aria-selected="'+(k===sel)+'">'+av(e,30)+'<span><b>'+hl(e.first_name+' '+(e.last_name||''),q)+(e.nickname?' <i>('+hl(e.nickname,q)+')</i>':'')+'</b><small>'+hl(e.emp_code,q)+(e.position?' · '+esc(e.position):'')+(dn(e.department_id)?' · '+esc(dn(e.department_id)):'')+'</small></span></button>'}).join(''):'<div class="ipk-e">ไม่พบพนักงาน</div>';
+    $$('#ipk-l [data-ipo]').forEach(function(b){b.onclick=function(){pick(items[+b.dataset.ipo])}});
+    var on=$('#ipk-l .on');if(on)on.scrollIntoView({block:'nearest'});
+    var h=pop.offsetHeight,top=r.bottom+6;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-6);pop.style.top=top+'px'};
+  var close=function(){pop.remove();document.removeEventListener('mousedown',out,true);document.removeEventListener('keydown',esc_,true)};
+  var pick=function(e){close();if(e)ipPickSet(e.id)};
+  var out=function(ev){if(!pop.contains(ev.target)&&ev.target!==anchor&&!anchor.contains(ev.target))close()};
+  var esc_=function(ev){if(ev.key==='Escape'){ev.preventDefault();close();anchor.focus()}};
+  document.addEventListener('mousedown',out,true);document.addEventListener('keydown',esc_,true);
+  var q=$('#ipk-q');q.oninput=function(){sel=0;draw()};
+  q.onkeydown=function(ev){if(ev.key==='ArrowDown'){ev.preventDefault();sel=Math.min(items.length-1,sel+1);draw()}else if(ev.key==='ArrowUp'){ev.preventDefault();sel=Math.max(0,sel-1);draw()}else if(ev.key==='Enter'){ev.preventDefault();pick(items[sel])}};
+  L.forEach(function(e,k){if(e.id===A.ipE)sel=k});draw();q.focus()}
 function vAttIp(){
   if(!A.ipa){var tm=dpPresets(dIso(new Date())).filter(function(x){return x[0]==='tm'})[0];A.ipa=tm[2];A.ipb=tm[3]}
   var L=ipEmps();if(!A.ipE||!L.some(function(e){return e.id===A.ipE}))A.ipE=(L.filter(function(e){return e.id===A.d.me.id})[0]||L[0]||{}).id;
   return clockOffBar()+'<div class="ph"><div><h1>ลงเวลา</h1><div class="sub">รายบุคคล · ประวัติการลงเวลาและสรุปของพนักงานทีละคน · ขอบเขต: '+esc(scopeTxt('att'))+'</div></div><span class="sp"></span><button class="btn btn-ex rp-noprint" id="ip-xls">'+fileIc('xls')+'Export Excel</button><button class="btn btn-ex rp-noprint" id="ip-pdf">'+fileIc('pdf')+'Export PDF</button></div>'+
    attTabs('ip')+
-   '<section class="card rp-tools" style="padding:14px 16px"><div class="rp-f"><label>พนักงาน<select id="ip-emp">'+L.map(function(e){return '<option value="'+e.id+'"'+(e.id===A.ipE?' selected':'')+'>'+esc(e.emp_code+' · '+e.first_name+' '+(e.last_name||'')+(e.nickname?' ('+e.nickname+')':''))+'</option>'}).join('')+'</select></label>'+
+   '<section class="card rp-tools" style="padding:14px 16px"><div class="rp-f"><label>พนักงาน<span class="ipk-w">'+ipPickBtn(L)+'<select id="ip-emp" hidden aria-hidden="true" tabindex="-1">'+L.map(function(e){return '<option value="'+e.id+'"'+(e.id===A.ipE?' selected':'')+'>'+esc(ipName(e))+'</option>'}).join('')+'</select></span></label>'+
     '<label>ช่วงวันที่'+dpBtn('ip-rg',A.ipa,A.ipb)+'</label><label class="ip-chk"><input type="checkbox" id="ip-all"'+(A.ipAll?' checked':'')+'> แสดงวันหยุดที่ไม่ได้ลงเวลา</label></div></section>'+
    '<div id="ip-body">'+SK('table')+'</div>'}
 function bAttIp(){
   var load=function(){var b=$('#ip-body');if(!b)return;if(!A.ipE){b.innerHTML='<div class="empty">ไม่มีพนักงานในขอบเขตที่คุณดูได้</div>';return}b.innerHTML=SK('table');var key=A.ipE+'|'+A.ipa+'|'+A.ipb;
     aCall('attPerson',A.ipE,A.ipa,A.ipb).then(function(d){if(key!==A.ipE+'|'+A.ipa+'|'+A.ipb)return;A.ipD=d;A.ipF='';ipDraw()}).catch(function(e){if($('#ip-body'))$('#ip-body').innerHTML='<div class="alert">'+esc(e.message)+'</div>'})};
-  $('#ip-emp').onchange=function(){A.ipE=this.value;load()};
+  $('#ip-emp').onchange=function(){A.ipE=this.value;ipPickSync();load()};
+  ipPickBind();
   $('#ip-rg').onclick=function(){var b=this;dpRange(b,{a:A.ipa,b:A.ipb,max:dIso(new Date())},function(a,z){if(!a){var t=dIso(new Date());a=t.slice(0,8)+'01';z=t}A.ipa=a;A.ipb=z;b.querySelector('span').textContent=rngTxt(a,z);load()})};
   $('#ip-all').onchange=function(){A.ipAll=this.checked;ipDraw()};
   $('#ip-xls').onclick=ipXlsx;
